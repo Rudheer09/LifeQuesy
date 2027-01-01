@@ -27,6 +27,9 @@ create table if not exists public.lifequest_user_state (
 
 alter table public.lifequest_user_state enable row level security;
 
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.lifequest_user_state to authenticated;
+
 drop policy if exists "Users read own state" on public.lifequest_user_state;
 create policy "Users read own state"
   on public.lifequest_user_state for select
