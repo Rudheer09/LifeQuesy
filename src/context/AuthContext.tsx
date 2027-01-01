@@ -60,7 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const resetPassword: AuthContextValue['resetPassword'] = async (email) => {
     if (!supabase) return { error: 'Supabase is not configured.' };
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin,
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
     });
     return error ? { error: error.message } : {};
   };

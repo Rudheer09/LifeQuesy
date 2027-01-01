@@ -289,7 +289,11 @@ export function MyLifePage() {
   };
 
   // No-Fap Discipline Counter
-  const discDays = getDisciplineStreakDays(state.discipline.startDate, today);
+  const discDays = getDisciplineStreakDays(
+    state.discipline.startDate,
+    today,
+    state.discipline.resetDates || []
+  );
   const discLongest = Math.max(state.discipline.longestStreak, discDays);
   const discResets = state.discipline.totalResets ?? state.discipline.history.filter((h) => h.action === 'reset').length;
   const discCheckedToday = (state.discipline.checkInDates || []).includes(today);

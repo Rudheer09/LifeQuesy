@@ -11,6 +11,7 @@ import {
   formatLocalDateKey,
   getTodayKey,
   isHabitScheduledForDate,
+  isoToLocalDateKey,
   parseLocalDateKey,
 } from './gameLogic';
 
@@ -150,16 +151,15 @@ export function getDisciplineConsistencyForRange(
 ): { successfulDays: number; elapsedDays: number; pct: number | null } {
   const today = getTodayKey();
   const safeEnd = endKey > today ? today : endKey;
-  const earliestHistory =
-    state.discipline.history.length > 0
-      ? state.discipline.history
-          .map((e) => e.date.slice(0, 10))
-          .sort()[0]
-      : state.discipline.startDate;
-  const trackedStart =
-    earliestHistory < state.discipline.startDate
-      ? earliestHistory
-      : state.discipline.startDate;
+  const checkInDates = state.discipline.checkInDates || [];
+  const resetDates = state.discipline.resetDates || [];
+  const allRecorded = [
+    ...checkInDates,
+    ...resetDates,
+    ...state.discipline.history.map((e) => isoToLocalDateKey(e.date)),
+    state.discipline.startDate,
+  ].filter(Boolean);
+  const trackedStart = allRecorded.length > 0 ? [...allRecorded].sort()[0] : state.discipline.startDate;
   const effectiveStart = startKey < trackedStart ? trackedStart : startKey;
 
   if (effectiveStart > safeEnd) {
@@ -167,15 +167,13 @@ export function getDisciplineConsistencyForRange(
   }
 
   const keys = getDateRangeKeys(effectiveStart, safeEnd);
-  const checkInSet = new Set(state.discipline.checkInDates || []);
-  const discStart = state.discipline.startDate;
+  const checkInSet = new Set(checkInDates);
+  const resetSet = new Set(resetDates);
 
   let successfulDays = 0;
   for (const k of keys) {
-    // Count explicit check-in OR any day within the current active streak up to today
-    if (checkInSet.has(k) || (k >= discStart && k < today)) {
-      successfulDays += 1;
-    } else if (k === today && state.discipline.lastCheckInDate === today) {
+    // Strictly count actual recorded check-in days that were NOT reset
+    if (checkInSet.has(k) && !resetSet.has(k)) {
       successfulDays += 1;
     }
   }

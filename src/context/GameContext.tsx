@@ -336,6 +336,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const skipNextCloudPush = useRef(false);
   const cloudHydratedForUser = useRef<string | null>(null);
   const pushTimer = useRef<number | null>(null);
+  const stateRef = useRef<GameState>(state);
+  stateRef.current = state;
 
   const today = getTodayKey();
   const canClaimDailyReward = state.profile.lastDailyRewardDate !== today;
@@ -349,7 +351,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [state]);
 
-  // Pull & safely merge cloud state when user logs in
+  const hasMeaningfulData = (s: GameState) =>
+    s.quests.length > 0 ||
+    s.habits.length > 0 ||
+    s.goals.length > 0 ||
+    (s.plannerTasks || []).length > 0 ||
+    (s.moneyPlans || []).length > 0 ||
+    (s.motivationQuotes || []).length > 0 ||
+    (s.journalEntries || []).length > 0 ||
+    (s.discipline.checkInDates || []).length > 0 ||
+    (s.discipline.resetDates || []).length > 0 ||
+    s.xpTransactions.length > 0;
+
+  // Pull & safely merge cloud state when user logs in (never lets empty local overwrite cloud)
   const syncNow = useCallback(async () => {
     if (!user || !supabase) {
       setSyncStatus(isConfigured ? 'offline' : 'local');
@@ -367,20 +381,31 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    const currentLocal = stateRef.current;
+
     if (fetched.state) {
-      const merged = mergeGameStates(state, fetched.state);
+      const merged = hasMeaningfulData(currentLocal)
+        ? mergeGameStates(currentLocal, fetched.state)
+        : fetched.state;
       skipNextCloudPush.current = true;
       setState(merged);
-      const pushed = await pushCloudState(user.id, merged);
-      if (pushed.ok) {
+      cloudHydratedForUser.current = user.id;
+      if (hasMeaningfulData(currentLocal)) {
+        const pushed = await pushCloudState(user.id, merged);
+        if (pushed.ok) {
+          setPendingSyncFlag(false);
+          setSyncStatus('synced');
+        } else {
+          setPendingSyncFlag(true);
+          setSyncStatus('error');
+        }
+      } else {
         setPendingSyncFlag(false);
         setSyncStatus('synced');
-      } else {
-        setPendingSyncFlag(true);
-        setSyncStatus('error');
       }
     } else {
-      const pushed = await pushCloudState(user.id, state);
+      cloudHydratedForUser.current = user.id;
+      const pushed = await pushCloudState(user.id, currentLocal);
       if (pushed.ok) {
         setPendingSyncFlag(false);
         setSyncStatus('synced');
@@ -389,8 +414,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSyncStatus('error');
       }
     }
-    cloudHydratedForUser.current = user.id;
-  }, [user, isConfigured, state]);
+  }, [user, isConfigured]);
 
   useEffect(() => {
     if (!user || !supabase) {
@@ -1009,8 +1033,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const checkInDiscipline = useCallback(() => {
     const dateKey = getTodayKey();
     setState((prev) => {
-      if (prev.discipline.lastCheckInDate === dateKey) return prev;
-      const days = getDisciplineStreakDays(prev.discipline.startDate, dateKey);
+      const existingCheckIns = prev.discipline.checkInDates || [];
+      const existingResets = prev.discipline.resetDates || [];
+      // Prevent duplicate check-ins on the same local date
+      if (existingCheckIns.includes(dateKey)) return prev;
+
+      // If today was previously reset, clear today's reset marker only when explicitly checking in
+      const nextResets = existingResets.filter((d) => d !== dateKey);
+      const checkInDates = Array.from(new Set([...existingCheckIns, dateKey])).sort();
+      const days = getDisciplineStreakDays(prev.discipline.startDate, dateKey, nextResets);
       const nextLongest = Math.max(prev.discipline.longestStreak, days);
       const unlocked = new Set(prev.discipline.milestonesUnlocked);
       const newEvents = [...prev.discipline.history];
@@ -1030,17 +1061,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      const checkInDates = Array.from(
-        new Set([...(prev.discipline.checkInDates || []), dateKey])
-      ).sort();
-
       const working: GameState = {
         ...prev,
         discipline: {
           ...prev.discipline,
           longestStreak: nextLongest,
-          totalSuccessfulDays: prev.discipline.totalSuccessfulDays + 1,
+          totalSuccessfulDays: checkInDates.length,
+          totalResets: nextResets.length,
           checkInDates,
+          resetDates: nextResets,
           lastCheckInDate: dateKey,
           milestonesUnlocked: Array.from(unlocked).sort((a, b) => a - b),
           history: newEvents,
@@ -1074,33 +1103,49 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (note?: string) => {
       const dateKey = getTodayKey();
       setState((prev) => {
-        const previousStreak = getDisciplineStreakDays(prev.discipline.startDate, dateKey);
+        const existingResets = prev.discipline.resetDates || [];
+        const existingCheckIns = prev.discipline.checkInDates || [];
+        const alreadyResetToday = existingResets.includes(dateKey);
+        const previousStreak = getDisciplineStreakDays(
+          prev.discipline.startDate,
+          dateKey,
+          existingResets
+        );
+        // Remove today from checkInDates so the calendar immediately shows Reset
+        const nextCheckIns = existingCheckIns.filter((d) => d !== dateKey);
+        const nextResets = Array.from(new Set([...existingResets, dateKey])).sort();
+        const nextHistory = alreadyResetToday
+          ? prev.discipline.history
+          : [
+              {
+                id: createId('dh'),
+                date: new Date().toISOString(),
+                action: 'reset' as const,
+                previousStreak,
+                note: note?.trim() || 'Fresh restart initiated. Every comeback makes you stronger.',
+              },
+              ...prev.discipline.history,
+            ];
+
         return {
           ...prev,
           discipline: {
             ...prev.discipline,
             startDate: dateKey,
-            lastCheckInDate: undefined,
-            totalResets: (prev.discipline.totalResets ?? 0) + 1,
-            resetDates: Array.from(new Set([...(prev.discipline.resetDates || []), dateKey])).sort(),
+            lastCheckInDate: nextCheckIns[nextCheckIns.length - 1],
+            totalSuccessfulDays: nextCheckIns.length,
+            totalResets: nextResets.length,
+            checkInDates: nextCheckIns,
+            resetDates: nextResets,
             longestStreak: Math.max(prev.discipline.longestStreak, previousStreak),
-            history: [
-              {
-                id: createId('dh'),
-                date: new Date().toISOString(),
-                action: 'reset',
-                previousStreak,
-                note: note?.trim() || 'Fresh restart initiated. Every comeback makes you stronger.',
-              },
-              ...prev.discipline.history,
-            ],
+            history: nextHistory,
           },
         };
       });
       pushToast({
         type: 'info',
-        title: 'FRESH START ACTIVATED',
-        subtitle: 'Progress is never lost. Today is Day 0 of a stronger chapter.',
+        title: 'STREAK RESET RECORDED',
+        subtitle: 'Longest streak and history preserved. Today is Day 0.',
       });
     },
     [pushToast]

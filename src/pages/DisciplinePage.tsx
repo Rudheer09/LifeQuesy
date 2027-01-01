@@ -66,7 +66,11 @@ export function DisciplinePage() {
     () => getDisciplineConsistencyForRange(state, getStartOfYearKey(today), today),
     [state, today]
   );
-  const currentDays = getDisciplineStreakDays(state.discipline.startDate, today);
+  const currentDays = getDisciplineStreakDays(
+    state.discipline.startDate,
+    today,
+    state.discipline.resetDates || []
+  );
   const longestStreak = Math.max(state.discipline.longestStreak, currentDays);
   const totalResets =
     state.discipline.totalResets ??

@@ -19,6 +19,14 @@ export function formatLocalDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+export function isoToLocalDateKey(iso: string): string {
+  if (!iso) return getTodayKey();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
+  return formatLocalDateKey(parsed);
+}
+
 export function getTodayKey(): string {
   return formatLocalDateKey(new Date());
 }
@@ -211,7 +219,12 @@ export function isHabitScheduledForDate(habit: Habit, dateKey: string): boolean 
 
 // -------------------- DISCIPLINE ENGINE --------------------
 
-export function getDisciplineStreakDays(startDate: string, todayKey: string = getTodayKey()): number {
+export function getDisciplineStreakDays(
+  startDate: string,
+  todayKey: string = getTodayKey(),
+  resetDates: string[] = []
+): number {
+  if (resetDates.includes(todayKey)) return 0;
   const diff = daysBetweenKeys(startDate, todayKey);
   return Math.max(0, diff);
 }

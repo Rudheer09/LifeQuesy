@@ -80,25 +80,35 @@ export function mergeGameStates(local: GameState, cloud: GameState): GameState {
     }
   }
 
-  // Merge discipline safely (preserve union of check-ins, resets, history, max streak)
-  const checkInDates = Array.from(
-    new Set([
-      ...(cloud.discipline.checkInDates || []),
-      ...(local.discipline.checkInDates || []),
-    ])
-  ).sort();
+  // Merge discipline safely (preserve union of history/resets, respect latest startDate on reset)
   const resetDates = Array.from(
     new Set([
       ...(cloud.discipline.resetDates || []),
       ...(local.discipline.resetDates || []),
     ])
   ).sort();
+  const resetSet = new Set(resetDates);
+  const checkInDates = Array.from(
+    new Set([
+      ...(cloud.discipline.checkInDates || []),
+      ...(local.discipline.checkInDates || []),
+    ])
+  )
+    .filter((d) => !resetSet.has(d))
+    .sort();
   const milestonesUnlocked = Array.from(
     new Set([
       ...cloud.discipline.milestonesUnlocked,
       ...local.discipline.milestonesUnlocked,
     ])
   ).sort((a, b) => a - b);
+  const mergedStartDate =
+    local.discipline.startDate > cloud.discipline.startDate
+      ? local.discipline.startDate
+      : cloud.discipline.startDate;
+  const mergedHistory = mergeById(local.discipline.history, cloud.discipline.history).sort(
+    (a, b) => (a.date < b.date ? 1 : -1)
+  );
 
   const cloudLb = cloud.loopBreaker ?? { patterns: [], episodes: [], reviews: [], redirectionGoalPct: 70 };
   const localLb = local.loopBreaker ?? { patterns: [], episodes: [], reviews: [], redirectionGoalPct: 70 };
@@ -130,21 +140,15 @@ export function mergeGameStates(local: GameState, cloud: GameState): GameState {
     },
     discipline: {
       ...cloud.discipline,
+      startDate: mergedStartDate,
+      lastCheckInDate: checkInDates[checkInDates.length - 1],
       longestStreak: Math.max(cloud.discipline.longestStreak, local.discipline.longestStreak),
-      totalSuccessfulDays: Math.max(
-        cloud.discipline.totalSuccessfulDays,
-        local.discipline.totalSuccessfulDays,
-        checkInDates.length
-      ),
-      totalResets: Math.max(
-        cloud.discipline.totalResets ?? 0,
-        local.discipline.totalResets ?? 0,
-        resetDates.length
-      ),
+      totalSuccessfulDays: checkInDates.length,
+      totalResets: resetDates.length,
       checkInDates,
       resetDates,
       milestonesUnlocked,
-      history: mergeById(local.discipline.history, cloud.discipline.history),
+      history: mergedHistory,
     },
     bosses: mergeById(local.bosses, cloud.bosses),
     focusSessions: mergeById(local.focusSessions, cloud.focusSessions),
