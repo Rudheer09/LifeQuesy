@@ -53,8 +53,18 @@ create trigger trg_lifequest_user_state_updated
   before update on public.lifequest_user_state
   for each row execute function public.handle_updated_at();
 
--- Enable Realtime updates on primary sync table
-alter publication supabase_realtime add table public.lifequest_user_state;
+-- Enable Realtime updates on primary sync table (idempotent)
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'lifequest_user_state'
+  ) then
+    alter publication supabase_realtime add table public.lifequest_user_state;
+  end if;
+end $$;
 
 -- -----------------------------------------------------------------------------
 -- 2. NORMALIZED DOMAIN TABLES (All protected by strict RLS)
