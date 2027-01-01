@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Orbitron", "Rajdhani", ui-sans-serif, system-ui, sans-serif;
+  --font-gaming: "Rajdhani", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --color-void: #060913;
+  --color-abyss: #0b1020;
+  --color-panel: #10172b;
+  --color-panel-light: #16203a;
+  --color-neon-purple: #a855f7;
+  --color-electric-blue: #3b82f6;
+  --color-cyber-cyan: #22d3ee;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-void: #060913;
+  --bg-abyss: #0b1020;
+  --border-glow: rgba(139, 92, 246, 0.24);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: #060913;
+}
+
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(168, 85, 247, 0.14), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 88% 8%, rgba(59, 130, 246, 0.12), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(34, 211, 238, 0.07), transparent 60%);
+  background-attachment: fixed;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-gaming {
+  font-family: var(--font-gaming);
+}
+
+/* Subtle futuristic cyber grid backdrop */
+.cyber-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Glassmorphism RPG panel */
+.rpg-card {
+  background: linear-gradient(145deg, rgba(16, 23, 43, 0.88), rgba(10, 15, 30, 0.92));
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 10px 30px -15px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.rpg-card-interactive:hover {
+  border-color: rgba(168, 85, 247, 0.42);
+  box-shadow:
+    0 14px 36px -14px rgba(0, 0, 0, 0.75),
+    0 0 24px -10px rgba(168, 85, 247, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.rpg-glow-purple {
+  box-shadow: 0 0 25px -6px rgba(168, 85, 247, 0.45);
+}
+
+.rpg-glow-blue {
+  box-shadow: 0 0 25px -6px rgba(59, 130, 246, 0.45);
+}
+
+.rpg-glow-cyan {
+  box-shadow: 0 0 25px -6px rgba(34, 211, 238, 0.45);
+}
+
+.rpg-glow-red {
+  box-shadow: 0 0 28px -6px rgba(239, 68, 68, 0.45);
+}
+
+.xp-bar-track {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  overflow: hidden;
+}
+
+.xp-bar-fill {
+  background: linear-gradient(90deg, #7c3aed 0%, #3b82f6 55%, #22d3ee 100%);
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.55);
+  position: relative;
+}
+
+.xp-bar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  animation: shimmer 2.6s infinite;
+}
+
+.boss-hp-fill {
+  background: linear-gradient(90deg, #b91c1c 0%, #ef4444 60%, #f97316 100%);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes pulse-ring {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.03);
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2.8s ease-in-out infinite;
+}
+
+/* Gaming inputs */
+.rpg-input {
+  background: rgba(9, 14, 28, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #f1f5f9;
+  border-radius: 0.75rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rpg-input:focus {
+  outline: none;
+  border-color: #a855f7;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.18);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(6, 9, 19, 0.6);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.55);
+}
+
+/* Safe area padding for mobile bottom nav */
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
+}
+
+.text-gradient-rpg {
+  background: linear-gradient(120deg, #c084fc 0%, #60a5fa 50%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
