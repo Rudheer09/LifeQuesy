@@ -292,7 +292,8 @@ export function MyLifePage() {
   const discDays = getDisciplineStreakDays(
     state.discipline.startDate,
     today,
-    state.discipline.resetDates || []
+    state.discipline.resetDates || [],
+    state.discipline.checkInDates || []
   );
   const discLongest = Math.max(state.discipline.longestStreak, discDays);
   const discResets = state.discipline.totalResets ?? state.discipline.history.filter((h) => h.action === 'reset').length;

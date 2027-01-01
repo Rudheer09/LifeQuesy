@@ -57,6 +57,7 @@ export function Layout({
     state,
     levelInfo,
     syncStatus,
+    syncError,
     retryCloudSync,
     updateSettings,
     canClaimDailyReward,
@@ -115,7 +116,7 @@ export function Layout({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <SyncStatusBadge status={syncStatus} onRetry={retryCloudSync} />
+          <SyncStatusBadge status={syncStatus} error={syncError} onRetry={retryCloudSync} />
           {canClaimDailyReward && (
             <button
               onClick={() => setShowDailyLoginModal(true)}

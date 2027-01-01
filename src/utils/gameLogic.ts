@@ -222,9 +222,24 @@ export function isHabitScheduledForDate(habit: Habit, dateKey: string): boolean 
 export function getDisciplineStreakDays(
   startDate: string,
   todayKey: string = getTodayKey(),
-  resetDates: string[] = []
+  resetDates: string[] = [],
+  checkInDates: string[] = []
 ): number {
   if (resetDates.includes(todayKey)) return 0;
+  // Count consecutive checked-in calendar days ending today (or yesterday if not checked in yet today)
+  if (checkInDates.length > 0) {
+    const validSet = new Set(checkInDates.filter((d) => !resetDates.includes(d) && d <= todayKey));
+    const cursorStart = validSet.has(todayKey) ? todayKey : addDaysKey(todayKey, -1);
+    if (validSet.has(cursorStart)) {
+      let streak = 0;
+      let cursor = cursorStart;
+      while (validSet.has(cursor)) {
+        streak += 1;
+        cursor = addDaysKey(cursor, -1);
+      }
+      return streak;
+    }
+  }
   const diff = daysBetweenKeys(startDate, todayKey);
   return Math.max(0, diff);
 }

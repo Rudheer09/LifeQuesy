@@ -69,7 +69,8 @@ export function DisciplinePage() {
   const currentDays = getDisciplineStreakDays(
     state.discipline.startDate,
     today,
-    state.discipline.resetDates || []
+    state.discipline.resetDates || [],
+    state.discipline.checkInDates || []
   );
   const longestStreak = Math.max(state.discipline.longestStreak, currentDays);
   const totalResets =

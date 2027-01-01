@@ -75,6 +75,7 @@ interface BossVictoryEvent {
 
 interface GameContextValue {
   syncStatus: SyncStatus;
+  syncError: string | null;
   retryCloudSync: () => void;
   state: GameState;
   levelInfo: LevelInfo;
@@ -327,6 +328,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { user, isConfigured } = useAuth();
   const [state, setState] = useState<GameState>(loadInitialState);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(isConfigured ? 'offline' : 'local');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [levelUpEvent, setLevelUpEvent] = useState<LevelUpEvent | null>(null);
   const [bossVictoryEvent, setBossVictoryEvent] = useState<BossVictoryEvent | null>(null);
@@ -375,8 +377,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     setSyncStatus('syncing');
+    setSyncError(null);
     const fetched = await fetchCloudState(user.id);
     if (fetched.error) {
+      setSyncError(fetched.error);
       setSyncStatus('error');
       return;
     }
@@ -394,13 +398,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const pushed = await pushCloudState(user.id, merged);
         if (pushed.ok) {
           setPendingSyncFlag(false);
+          setSyncError(null);
           setSyncStatus('synced');
         } else {
           setPendingSyncFlag(true);
+          setSyncError(pushed.error || 'Sync failed');
           setSyncStatus('error');
         }
       } else {
         setPendingSyncFlag(false);
+        setSyncError(null);
         setSyncStatus('synced');
       }
     } else {
@@ -408,9 +415,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const pushed = await pushCloudState(user.id, currentLocal);
       if (pushed.ok) {
         setPendingSyncFlag(false);
+        setSyncError(null);
         setSyncStatus('synced');
       } else {
         setPendingSyncFlag(true);
+        setSyncError(pushed.error || 'Sync failed');
         setSyncStatus('error');
       }
     }
@@ -445,9 +454,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await pushCloudState(user.id, state);
       if (res.ok) {
         setPendingSyncFlag(false);
+        setSyncError(null);
         setSyncStatus('synced');
       } else {
         setPendingSyncFlag(true);
+        setSyncError(res.error || 'Sync failed');
         setSyncStatus('error');
       }
     }, 650);
@@ -1041,7 +1052,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // If today was previously reset, clear today's reset marker only when explicitly checking in
       const nextResets = existingResets.filter((d) => d !== dateKey);
       const checkInDates = Array.from(new Set([...existingCheckIns, dateKey])).sort();
-      const days = getDisciplineStreakDays(prev.discipline.startDate, dateKey, nextResets);
+      const days = getDisciplineStreakDays(prev.discipline.startDate, dateKey, nextResets, checkInDates);
       const nextLongest = Math.max(prev.discipline.longestStreak, days);
       const unlocked = new Set(prev.discipline.milestonesUnlocked);
       const newEvents = [...prev.discipline.history];
@@ -2060,6 +2071,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const value: GameContextValue = {
     syncStatus,
+    syncError,
     retryCloudSync: () => {
       void syncNow();
     },

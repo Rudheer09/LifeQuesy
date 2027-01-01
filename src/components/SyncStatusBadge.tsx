@@ -4,9 +4,11 @@ import type { SyncStatus } from '../utils/cloudSync';
 
 export function SyncStatusBadge({
   status,
+  error,
   onRetry,
 }: {
   status: SyncStatus;
+  error?: string | null;
   onRetry?: () => void;
 }) {
   const { user, signOut } = useAuth();
@@ -25,8 +27,19 @@ export function SyncStatusBadge({
   return (
     <div className="flex items-center gap-1.5">
       <button
-        onClick={status === 'error' || status === 'offline' ? onRetry : undefined}
-        title={user ? `Cloud account: ${user.email}` : 'Running locally — configure Supabase to sync'}
+        onClick={() => {
+          if (status === 'error' && error) {
+            window.alert(`Supabase Sync Error:\n\n${error}\n\nClick OK to retry.`);
+          }
+          if (status === 'error' || status === 'offline') onRetry?.();
+        }}
+        title={
+          status === 'error' && error
+            ? `Sync failed: ${error} (click for details & retry)`
+            : user
+            ? `Cloud account: ${user.email}`
+            : 'Running locally — configure Supabase to sync'
+        }
         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-gaming font-bold uppercase ${info.cls}`}
       >
         <Icon className={`w-3 h-3 ${status === 'syncing' ? 'animate-spin' : ''}`} />
